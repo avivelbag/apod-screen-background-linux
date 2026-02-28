@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily timer for APOD Wallpaper Switcher
+Requires=apod-wallpaper.service
+
+[Timer]
+OnBootSec=2min
+OnCalendar=daily
+OnCalendar=09:00
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target
