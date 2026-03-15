@@ -6,7 +6,6 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/home/avivelbag/Documents/git/apod_wallpaper_switcher/download_and_switch_wallpaper_apod.sh
-User=avivelbag
 StandardOutput=journal
 StandardError=journal
 Restart=on-failure

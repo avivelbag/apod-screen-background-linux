@@ -10,7 +10,7 @@ mkdir -p "$WALLPAPER_DIR"
 API_URL="https://api.nasa.gov/planetary/apod?api_key=QQcOX9O7c3iCo7AAjj7vN9sAdKhr3eNXfkgKv42q"
 
 # Get today's APOD info
-APOD_DATA=$(curl -s "$API_URL")
+APOD_DATA=$(curl -s --max-time 10 "$API_URL")
 
 # Extract image URL, title, and explanation
 IMAGE_URL=$(echo "$APOD_DATA" | grep -o '"hdurl":"[^"]*' | cut -d'"' -f4)
@@ -22,8 +22,12 @@ if [ -z "$IMAGE_URL" ]; then
     IMAGE_URL=$(echo "$APOD_DATA" | grep -o '"url":"[^"]*' | cut -d'"' -f4)
 fi
 
-# Skip if it's a video (YouTube, etc.)
-if [[ "$IMAGE_URL" == *"youtube"* ]] || [[ "$IMAGE_URL" == *"vimeo"* ]]; then
+# Skip if it's a video (YouTube, vimeo, or common video formats)
+if [[ "$IMAGE_URL" == *"youtube"* ]] || [[ "$IMAGE_URL" == *"vimeo"* ]] || \
+   [[ "$IMAGE_URL" == *.mp4 ]] || [[ "$IMAGE_URL" == *.webm ]] || \
+   [[ "$IMAGE_URL" == *.mov ]] || [[ "$IMAGE_URL" == *.avi ]] || \
+   [[ "$IMAGE_URL" == *.mkv ]] || [[ "$IMAGE_URL" == *.flv ]] || \
+   [[ "$IMAGE_URL" == *.m3u8 ]]; then
     echo "Today's APOD is a video, skipping wallpaper change"
     exit 0
 fi
@@ -33,7 +37,18 @@ DATE=$(date +%Y-%m-%d)
 FILENAME="$WALLPAPER_DIR/apod-$DATE.jpg"
 
 if [ ! -z "$IMAGE_URL" ]; then
-    curl -s "$IMAGE_URL" -o "$FILENAME"
+    # Download with timeout and check Content-Type to avoid downloading videos
+    RESPONSE=$(curl -s -I --max-time 5 "$IMAGE_URL")
+    CONTENT_TYPE=$(echo "$RESPONSE" | grep -i "content-type" | cut -d' ' -f2-)
+
+    # Skip if Content-Type indicates video
+    if [[ "$CONTENT_TYPE" == *"video"* ]]; then
+        echo "Today's APOD is a video (Content-Type: $CONTENT_TYPE), skipping wallpaper change"
+        exit 0
+    fi
+
+    # Download the actual image with timeout
+    curl -s --max-time 30 "$IMAGE_URL" -o "$FILENAME"
     
     # Add text overlay if ImageMagick is installed
     if command -v convert &> /dev/null && [ ! -z "$TITLE" ]; then
